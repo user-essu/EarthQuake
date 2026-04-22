@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quake Sim Pro - Interactive</title>
+    <style>
+        :root {
+            --primary: #e94560;
+            --secondary: #ff6b6b;
+            --accent: #ffd700;
+            --bg-dark: #1a1a2e;
+            --bg-mid: #16213e;
+            --bg-light: #0f3460;
+            --success: #4ade80;
+            --warning: #fb923c;
+            --danger: #ef4444;
+            --glass: rgba(255,255,255,0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-mid) 50%, var(--bg-light) 100%);
+            color: #eaeaea;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%);
+            padding: 1.25rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border-bottom: 3px solid #c73659;
+        }
+
+        .header h1 {
+            font-size: clamp(1.25rem, 4vw, 1.625rem);
+            text-align: center;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: rgba(0,0,0,0.2);
+            overflow-x: auto;
+            padding: 0.75rem;
+            gap: 0.5rem;
+            position: sticky;
+            top: 72px;
+            z-index: 99;
+            backdrop-filter: blur(10px);
+            scrollbar-width: none;
+        }
+
+        .nav-tabs::-webkit-scrollbar { display: none; }
+
+        .nav-tab {
+            padding: 0.75rem 1.125rem;
+            background: var(--glass);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 25px;
+            color: white;
+            font-size: 0.8125rem;
+            font-weight: 700;
+            cursor: pointer;
+            min-width: 80px;
+            text-align: center;
+            transition: all 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            white-space: nowrap;
+        }
+
+        .nav-tab.active {
+            background: var(--primary);
+            border-color: var(--secondary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(233,69,96,0.4);
+        }
+
+        .screen {
+            display: none;
+            padding: 1rem;
+            padding-bottom: 6rem;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .screen.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--glass);
+            border-radius: 1.25rem;
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+            border: 1px solid rgba(255,255,255,0.15);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            backdrop-filter: blur(5px);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            border-bottom: 2px solid rgba(233,69,96,0.3);
+            padding-bottom: 0.625rem;
+        }
+
+        .sim-container {
+            position: relative;
+            width: 100%;
+            height: clamp(400px, 60vh, 500px);
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+            border: 3px solid rgba(233,69,96,0.5);
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #000;
+        }
+
+        .sim-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.85);
+            color: #00ff88;
+            padding: 0.625rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-family: ui-monospace, monospace;
+            border: 1px solid #00ff88;
+            box-shadow: 0 0 10px rgba(0,255,136,0.3);
+            max-width: 75%;
+            line-height: 1.4;
+        }
+
+        .control-group {
+            margin-bottom: 1.5rem;
+            background: rgba(0,0,0,0.2);
+            padding: 1rem;
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .control-label {
+            display: block;
+            font-size: 0.9375rem;
+            font-weight: 700;
+            margin-bottom: 0.625rem;
+            color: var(--accent);
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 30px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: linear-gradient(to right, var(--success), var(--accent), var(--danger));
+            border-radius: 15px;
+            outline: none;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 28px;
+            height: 28px;
+            background: white;
+            border-radius: 50%;
+            cursor: grab;
+            border: 4px solid var(--primary);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .value-display {
+            min-width: 70px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--primary);
+            background: rgba(0,0,0,0.3);
+            padding: 0.5rem;
+            border-radius: 8px;
+            border: 2px solid rgba(233,69,96,0.5);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 1.125rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+        }
+
+        .btn-primary:active { transform: scale(0.98); }
+
+        .btn-secondary {
+            background: var(--glass);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+            color: white;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, rgba(233,69,96,0.2) 0%, rgba(0,0,0,0.3) 100%);
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid rgba(233,69,96,0.3);
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            margin-top: 0.5rem;
+            color: #aaa;
+        }
+
+        .building-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .building-card {
+            background: var(--glass);
+            border: 3px solid rgba(255,255,255,0.2);
+            border-radius: 15px;
+            padding: 1.25rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .building-card.selected {
+            border-color: #00d9ff;
+            background: rgba(0,217,255,0.15);
+            box-shadow: 0 0 20px rgba(0,217,255,0.3);
+            transform: translateY(-2px);
+        }
+
+        .building-icon { font-size: 3rem; margin-bottom: 0.5rem; }
+        .building-name { font-size: 0.875rem; font-weight: 700; color: white; }
+        .building-stats { font-size: 0.6875rem; color: #aaa; margin-top: 0.25rem; }
+
+        .fault-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.625rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .fault-btn {
+            padding: 1rem 0.3125rem;
+            background: var(--glass);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            color: white;
+            font-size: 0.8125rem;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            font-weight: 700;
+        }
+
+        .fault-btn.active {
+            border-color: var(--accent);
+            background: rgba(255,215,0,0.2);
+            color: var(--accent);
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255,215,0,0.3);
+        }
+
+        .safety-option {
+            padding: 1.25rem;
+            background: var(--glass);
+            border: 3px solid rgba(255,255,255,0.2);
+            border-radius: 15px;
+            margin-bottom: 0.75rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.2s;
+        }
+
+        .safety-option.correct {
+            border-color: var(--success);
+            background: rgba(74,222,128,0.2);
+        }
+
+        .safety-option.wrong {
+            border-color: var(--danger);
+            background: rgba(239,68,68,0.2);
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, rgba(255,193,7,0.2) 0%, rgba(0,0,0,0.2) 100%);
+            border-left: 5px solid var(--accent);
+            padding: 1.25rem;
+            border-radius: 12px;
+            margin-bottom: 1.25rem;
+            font-size: 0.9375rem;
+            line-height: 1.6;
+        }
+
+        .detail-panel {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-size: 0.8125rem;
+            line-height: 1.6;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .quake-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4rem;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 100;
+            text-shadow: 0 0 30px rgba(255,0,0,0.8);
+        }
+
+        .quake-indicator.active {
+            animation: quakePulse 0.5s ease-out;
+        }
+
+        @keyframes quakePulse {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        @media (max-width: 380px) {
+            .nav-tab { font-size: 0.6875rem; padding: 0.625rem 0.75rem; min-width: 70px; }
+            .building-grid { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<header class="header">
+    <h1>🌍 Quake Sim Pro</h1>
+    <p>Interactive Earthquake Physics</p>
+</header>
+
+<nav class="nav-tabs">
+    <button class="nav-tab active" onclick="showScreen('wave')">🌊 Waves</button>
+    <button class="nav-tab" onclick="showScreen('plate')">🥏 Plates</button>
+    <button class="nav-tab" onclick="showScreen('building')">🏢 Buildings</button>
+    <button class="nav-tab" onclick="showScreen('safety')">🛡️ Safety</button>
+    <button class="nav-tab" onclick="showScreen('learn')">📚 Learn</button>
+</nav>
+
+<!-- Wave Screen -->
+<section id="wave-screen" class="screen active">
+    <div class="card">
+        <h2 class="card-title">🌊 Seismic Wave Propagation</h2>
+        <div class="sim-container">
+            <canvas id="waveCanvas"></canvas>
+            <div class="sim-overlay">
+                <div>MAG: <span id="magDisplay">5.0</span> | DEPTH: <span id="depthDisplay">10</span>km</div>
+                <div>STATUS: <span id="statusDisplay">READY</span></div>
+                <div>WAVES: <span id="waveCount">0</span></div>
+            </div>
+        </div>
+        <div class="detail-panel">
+            <strong>🔍 Wave Physics:</strong> P-Waves compress, S-Waves shear, Surface waves roll the ground
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="control-group">
+            <label class="control-label">📊 Magnitude</label>
+            <div class="slider-container">
+                <input type="range" id="magSlider" min="1" max="9" step="0.1" value="5">
+                <div class="value-display" id="magValue">5.0</div>
+            </div>
+        </div>
+        <div class="control-group">
+            <label class="control-label">🎯 Depth (km)</label>
+            <div class="slider-container">
+                <input type="range" id="depthSlider" min="0" max="700" step="10" value="10">
+                <div class="value-display" id="depthValue">10</div>
+            </div>
+        </div>
+        <button class="btn btn-primary" onclick="triggerEarthquake()">🚀 TRIGGER EARTHQUAKE</button>
+        <button class="btn btn-secondary" onclick="resetWaveSim()">🔄 Reset</button>
+    </div>
+</section>
+
+<!-- Plate Screen -->
+<section id="plate-screen" class="screen">
+    <div class="card">
+        <h2 class="card-title">🥏 Colliding Plates</h2>
+        <div class="sim-container" id="plateContainer">
+            <canvas id="plateCanvas"></canvas>
+            <div class="quake-indicator" id="plateQuakeIndicator">💥</div>
+            <div class="sim-overlay">
+                <div>TYPE: <span id="plateTypeDisplay">TRANSFORM</span></div>
+                <div>FORCE: <span id="forceDisplay">0 N</span></div>
+                <div>OFFSET: <span id="offsetDisplay">0 m</span></div>
+                <div>STATUS: <span id="plateStatus">STABLE</span></div>
+            </div>
+        </div>
+        <div class="detail-panel">
+            <strong>🌍 Watch the plates move!</strong> Use buttons or hold PUSH to apply force. Red glow = stress. 💥 = Earthquake!
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="fault-selector">
+            <button class="fault-btn active" onclick="setFault('transform', this)">↔️ Transform</button>
+            <button class="fault-btn" onclick="setFault('convergent', this)">🏔️ Convergent</button>
+            <button class="fault-btn" onclick="setFault('divergent', this)">↔️↔️ Divergent</button>
+        </div>
+
+        <div class="stats-grid" style="margin-bottom: 1rem;">
+            <div class="stat-box">
+                <div class="stat-value" id="frictionDisplay">0.6</div>
+                <div class="stat-label">Friction Coeff</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="stressBarDisplay">0%</div>
+                <div class="stat-label">Stress Level</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="energyDisplay">0 J</div>
+                <div class="stat-label">Stored Energy</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="quakesDisplay">0</div>
+                <div class="stat-label">Quakes</div>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="startPlateSim()">▶️ AUTO-SIMULATE</button>
+        <button class="btn btn-danger" onmousedown="startPush()" onmouseup="endPush()" ontouchstart="startPush()" ontouchend="endPush()">👆 HOLD TO PUSH</button>
+        <button class="btn btn-secondary" onclick="resetPlates()">🔄 Reset</button>
+    </div>
+</section>
+
+<!-- Building Screen -->
+<section id="building-screen" class="screen">
+    <div class="card">
+        <h2 class="card-title">🏢 Building Shake Test</h2>
+        <div class="sim-container">
+            <canvas id="buildingCanvas"></canvas>
+            <div class="quake-indicator" id="buildingQuakeIndicator">🏚️</div>
+            <div class="sim-overlay">
+                <div>TYPE: <span id="materialDisplay">WOOD FRAME</span></div>
+                <div>ACCEL: <span id="accelDisplay">0.00g</span></div>
+                <div>DISPLACE: <span id="dispDisplay">0 mm</span></div>
+                <div>STATUS: <span id="buildingStatus">STABLE</span></div>
+            </div>
+        </div>
+        <div class="detail-panel">
+            <strong>🏗️ Real Physics:</strong> Buildings shake at their natural frequency. Match = resonance = collapse!
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="building-grid">
+            <div class="building-card selected" onclick="selectBuilding('wood', this)">
+                <div class="building-icon">🏠</div>
+                <div class="building-name">Wood Frame</div>
+                <div class="building-stats">Flexible • 0.4s period</div>
+            </div>
+            <div class="building-card" onclick="selectBuilding('steel', this)">
+                <div class="building-icon">🏢</div>
+                <div class="building-name">Steel Frame</div>
+                <div class="building-stats">Tall • 1.5s period</div>
+            </div>
+            <div class="building-card" onclick="selectBuilding('concrete', this)">
+                <div class="building-icon">🏛️</div>
+                <div class="building-name">Concrete</div>
+                <div class="building-stats">Heavy • 0.8s period</div>
+            </div>
+            <div class="building-card" onclick="selectBuilding('masonry', this)">
+                <div class="building-icon">🧱</div>
+                <div class="building-name">Masonry</div>
+                <div class="building-stats">Brittle • 0.2s period</div>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label class="control-label">🌪️ Earthquake Magnitude</label>
+            <div class="slider-container">
+                <input type="range" id="testMagSlider" min="3" max="9" step="0.1" value="6">
+                <div class="value-display" id="testMagValue">6.0</div>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="shakeBuilding()">💥 SHAKE BUILDING!</button>
+        <button class="btn btn-secondary" onclick="resetBuilding()">🏗️ Repair</button>
+    </div>
+</section>
+
+<!-- Safety Screen -->
+<section id="safety-screen" class="screen">
+    <div class="card">
+        <h2 class="card-title">🛡️ Safety Quiz</h2>
+        <div class="info-box">
+            <strong>⚠️ The ground starts shaking! What do you do?</strong>
+        </div>
+        <div class="safety-option" onclick="checkSafety(this, false)">
+            <span style="font-size: 2.5rem;">🏃</span>
+            <div>
+                <div style="font-weight: 700;">Run Outside</div>
+                <div style="font-size: 0.8125rem; color: #aaa;">Exit immediately</div>
+            </div>
+        </div>
+        <div class="safety-option" onclick="checkSafety(this, true)">
+            <span style="font-size: 2.5rem;">🪑</span>
+            <div>
+                <div style="font-weight: 700;">Drop, Cover, Hold On</div>
+                <div style="font-size: 0.8125rem; color: #aaa;">Under sturdy furniture</div>
+            </div>
+        </div>
+        <div class="safety-option" onclick="checkSafety(this, false)">
+            <span style="font-size: 2.5rem;">🚪</span>
+            <div>
+                <div style="font-weight: 700;">Stand in Doorway</div>
+                <div style="font-size: 0.8125rem; color: #aaa;">Old myth</div>
+            </div>
+        </div>
+        <div id="safetyResult" style="display: none; margin-top: 1rem;"></div>
+    </div>
+</section>
+
+<!-- Learn Screen -->
+<section id="learn-screen" class="screen">
+    <div class="card">
+        <h2 class="card-title">📚 Earthquake Science</h2>
+        <div class="detail-panel">
+            <strong>🔬 Key Concepts:</strong><br><br>
+            <strong>Plate Tectonics:</strong> Earth's crust moves 2-10 cm/year. Stress builds at boundaries until friction breaks = earthquake!<br><br>
+            <strong>Resonance:</strong> When earthquake frequency matches building's natural sway frequency, damage multiplies!<br><br>
+            <strong>Wave Types:</strong> P (compression, fast), S (shear), Surface (slow, most destructive)<br><br>
+            <strong>Philippine Fault:</strong> 1,200km transform boundary - major hazard!
+        </div>
+    </div>
+</section>
+
+<script>
+    // STATE
+    const state = {
+        currentScreen: 'wave',
+        magnitude: 5.0,
+        depth: 10,
+        selectedBuilding: 'wood',
+        testMagnitude: 6.0,
+        currentFault: 'transform',
+
+        // Plate physics
+        plateOffset: 0,
+        plateVelocity: 0,
+        plateForce: 0,
+        frictionCoeff: 0.6,
+        stressLevel: 0,
+        quakeCount: 0,
+        plateAnimating: false,
+        isPushing: false,
+
+        // Building physics
+        buildingShake: {
+            active: false,
+            amplitude: 0,
+            phase: 0,
+            damage: 0,
+            displacement: 0,
+            acceleration: 0
+        },
+
+        waves: [],
+        lastTime: 0
+    };
+
+    const buildings = {
+        wood: { name: 'WOOD FRAME', period: 0.4, damping: 0.15, strength: 0.6, color: '#D2691E', height: 120 },
+        steel: { name: 'STEEL FRAME', period: 1.5, damping: 0.05, strength: 0.9, color: '#4682B4', height: 200 },
+        concrete: { name: 'RC CONCRETE', period: 0.8, damping: 0.08, strength: 0.7, color: '#808080', height: 160 },
+        masonry: { name: 'UNREINFORCED', period: 0.2, damping: 0.25, strength: 0.3, color: '#CD5C5C', height: 100 }
+    };
+
+    // Canvas contexts
+    let ctxs = {};
+
+    // Initialize immediately
+    window.onload = function() {
+        initCanvases();
+        setupEvents();
+        requestAnimationFrame(gameLoop);
+    };
+
+    function initCanvases() {
+        const waveCanvas = document.getElementById('waveCanvas');
+        const plateCanvas = document.getElementById('plateCanvas');
+        const buildingCanvas = document.getElementById('buildingCanvas');
+
+        if (waveCanvas) {
+            resizeCanvas(waveCanvas);
+            ctxs.wave = waveCanvas.getContext('2d');
+        }
+        if (plateCanvas) {
+            resizeCanvas(plateCanvas);
+            ctxs.plate = plateCanvas.getContext('2d');
+        }
+        if (buildingCanvas) {
+            resizeCanvas(buildingCanvas);
+            ctxs.building = buildingCanvas.getContext('2d');
+        }
+
+        // Initial draws
+        drawWave();
+        drawPlates();
+        drawBuilding();
+    }
+
+    function resizeCanvas(canvas) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+    }
+
+    function setupEvents() {
+        window.addEventListener('resize', () => {
+            if (ctxs.wave) resizeCanvas(document.getElementById('waveCanvas'));
+            if (ctxs.plate) resizeCanvas(document.getElementById('plateCanvas'));
+            if (ctxs.building) resizeCanvas(document.getElementById('buildingCanvas'));
+        });
+
+        // Sliders
+        document.getElementById('magSlider').addEventListener('input', (e) => {
+            state.magnitude = parseFloat(e.target.value);
+            document.getElementById('magValue').textContent = state.magnitude.toFixed(1);
+            document.getElementById('magDisplay').textContent = state.magnitude.toFixed(1);
+        });
+
+        document.getElementById('depthSlider').addEventListener('input', (e) => {
+            state.depth = parseInt(e.target.value);
+            document.getElementById('depthValue').textContent = state.depth;
+            document.getElementById('depthDisplay').textContent = state.depth;
+        });
+
+        document.getElementById('testMagSlider').addEventListener('input', (e) => {
+            state.testMagnitude = parseFloat(e.target.value);
+            document.getElementById('testMagValue').textContent = state.testMagnitude.toFixed(1);
+        });
+    }
+
+    function showScreen(name) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(name + '-screen').classList.add('active');
+        event.target.classList.add('active');
+        state.currentScreen = name;
+
+        // Force redraw
+        setTimeout(() => {
+            if (name === 'wave') drawWave();
+            if (name === 'plate') drawPlates();
+            if (name === 'building') drawBuilding();
+        }, 50);
+    }
+
+    // ==================== GAME LOOP ====================
+    function gameLoop(timestamp) {
+        const dt = timestamp - state.lastTime;
+        state.lastTime = timestamp;
+
+        // Update waves
+        if (state.waves.length > 0) {
+            for (let i = state.waves.length - 1; i >= 0; i--) {
+                const w = state.waves[i];
+                w.radius += w.speed;
+                w.alpha -= 0.002;
+                if (w.alpha <= 0) state.waves.splice(i, 1);
+            }
+            document.getElementById('waveCount').textContent = state.waves.length;
+        }
+
+        // Manual push
+        if (state.isPushing && !state.plateAnimating) {
+            state.plateForce += 3;
+            state.stressLevel = Math.min(100, state.stressLevel + 1.5);
+            state.plateOffset = state.plateForce * 0.05;
+            updatePlateUI();
+
+            if (state.stressLevel >= 100) {
+                triggerPlateQuake();
+                state.stressLevel = 30;
+            }
+        }
+
+        // Draw current screen
+        if (state.currentScreen === 'wave') drawWave();
+        else if (state.currentScreen === 'plate') drawPlates();
+        else if (state.currentScreen === 'building') drawBuilding();
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    // ==================== WAVE SIMULATION ====================
+    function drawWave() {
+        if (!ctxs.wave) return;
+        const ctx = ctxs.wave;
+        const canvas = document.getElementById('waveCanvas');
+        const w = canvas.width, h = canvas.height;
+
+        // Sky
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h/2);
+        skyGrad.addColorStop(0, '#1e3c72');
+        skyGrad.addColorStop(1, '#87CEEB');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h/2);
+
+        // Ground
+        const groundGrad = ctx.createLinearGradient(0, h/2, 0, h);
+        groundGrad.addColorStop(0, '#8B7355');
+        groundGrad.addColorStop(1, '#2d1f16');
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(0, h/2, w, h/2);
+
+        // Waves
+        state.waves.forEach(wave => {
+            ctx.beginPath();
+            ctx.strokeStyle = wave.color;
+            ctx.lineWidth = wave.type === 'p' ? 6 : wave.type === 's' ? 4 : 8;
+            ctx.globalAlpha = wave.alpha;
+            ctx.arc(w/2, h/2, wave.radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.lineWidth = wave.type === 'p' ? 12 : wave.type === 's' ? 8 : 16;
+            ctx.globalAlpha = wave.alpha * 0.3;
+            ctx.arc(w/2, h/2, wave.radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            if (wave.radius > 40 && wave.radius < 150) {
+                ctx.fillStyle = wave.color;
+                ctx.globalAlpha = wave.alpha;
+                ctx.font = 'bold 14px Arial';
+                ctx.fillText(wave.label, w/2 + wave.radius + 15, h/2 + 5);
+            }
+        });
+        ctx.globalAlpha = 1;
+
+        // Epicenter
+        const pulse = 10 + Math.sin(Date.now() / 150) * 5;
+        ctx.fillStyle = '#e94560';
+        ctx.beginPath();
+        ctx.arc(w/2, h/2, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(w/2, h/2, pulse, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(233,69,96,0.6)';
+        ctx.stroke();
+
+        // Focus depth
+        const focusY = h/2 + (state.depth / 700) * (h/2);
+        ctx.fillStyle = 'rgba(233,69,96,0.7)';
+        ctx.beginPath();
+        ctx.arc(w/2, focusY, 5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    function triggerEarthquake() {
+        state.waves = [];
+        document.getElementById('statusDisplay').textContent = 'RADIATING';
+        document.getElementById('statusDisplay').style.color = '#ffd700';
+
+        const mag = state.magnitude;
+        const w = document.getElementById('waveCanvas').width;
+
+        state.waves.push({
+            radius: 5, speed: 4 + mag * 0.3, color: '#ffd700', alpha: 1, type: 'p', label: 'P'
+        });
+
+        setTimeout(() => {
+            state.waves.push({
+                radius: 5, speed: 2.5 + mag * 0.2, color: '#ff6b35', alpha: 1, type: 's', label: 'S'
+            });
+        }, 400);
+
+        setTimeout(() => {
+            state.waves.push({
+                radius: 5, speed: 1.5 + mag * 0.1, color: '#e94560', alpha: 0.9, type: 'surface', label: 'Surface'
+            });
+        }, 1200);
+
+        if (navigator.vibrate) navigator.vibrate([50, 100, 50, 100, 200]);
+    }
+
+    function resetWaveSim() {
+        state.waves = [];
+        document.getElementById('statusDisplay').textContent = 'READY';
+        document.getElementById('statusDisplay').style.color = '#00ff88';
+        document.getElementById('waveCount').textContent = '0';
+    }
+
+    // ==================== PLATE SIMULATION ====================
+    function drawPlates() {
+        if (!ctxs.plate) return;
+        const ctx = ctxs.plate;
+        const canvas = document.getElementById('plateCanvas');
+        const w = canvas.width, h = canvas.height;
+
+        // Clear
+        ctx.fillStyle = '#0a0a1a';
+        ctx.fillRect(0, 0, w, h);
+
+        // Ocean
+        const oceanGrad = ctx.createLinearGradient(0, 0, 0, h * 0.25);
+        oceanGrad.addColorStop(0, '#1e3c72');
+        oceanGrad.addColorStop(1, '#2a5298');
+        ctx.fillStyle = oceanGrad;
+        ctx.fillRect(0, 0, w, h * 0.25);
+
+        // Water animation
+        const time = Date.now() / 1000;
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+        for (let i = 0; i < w; i += 50) {
+            ctx.beginPath();
+            ctx.moveTo(i, 20 + Math.sin(time + i/30) * 5);
+            ctx.lineTo(i + 25, 25 + Math.sin(time + i/30) * 5);
+            ctx.stroke();
+        }
+
+        const offset = state.plateOffset;
+        const centerX = w / 2;
+
+        if (state.currentFault === 'transform') {
+            drawTransform(ctx, w, h, centerX, offset);
+        } else if (state.currentFault === 'convergent') {
+            drawConvergent(ctx, w, h, centerX, offset);
+        } else {
+            drawDivergent(ctx, w, h, centerX, offset);
+        }
+
+        // Stress glow
+        const stressGlow = state.stressLevel / 100;
+        if (stressGlow > 0) {
+            const glowGrad = ctx.createRadialGradient(centerX, h * 0.6, 0, centerX, h * 0.6, 80);
+            glowGrad.addColorStop(0, `rgba(255,69,0,${stressGlow * 0.8})`);
+            glowGrad.addColorStop(0.5, `rgba(255,0,0,${stressGlow * 0.4})`);
+            glowGrad.addColorStop(1, 'rgba(255,0,0,0)');
+            ctx.fillStyle = glowGrad;
+            ctx.fillRect(centerX - 80, h * 0.3, 160, h * 0.6);
+        }
+
+        // Fault line
+        ctx.strokeStyle = '#e94560';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 4]);
+        ctx.beginPath();
+        ctx.moveTo(centerX, h * 0.25);
+        ctx.lineTo(centerX, h);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Depth markers
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.font = '10px Arial';
+        for (let d = 0; d <= 3; d++) {
+            const y = h * 0.25 + d * h * 0.25;
+            ctx.fillText(`${d * 25}km`, 10, y);
+        }
+    }
+
+    function drawTransform(ctx, w, h, centerX, offset) {
+        // Left plate
+        const leftX = offset;
+        const leftGrad = ctx.createLinearGradient(leftX, h * 0.25, leftX, h);
+        leftGrad.addColorStop(0, '#9c8565');
+        leftGrad.addColorStop(1, '#5a4a3a');
+        ctx.fillStyle = leftGrad;
+        ctx.fillRect(leftX, h * 0.25, centerX - 10, h * 0.75);
+
+        // Right plate
+        const rightX = -offset;
+        const rightGrad = ctx.createLinearGradient(centerX + 10 + rightX, h * 0.25, centerX + 10 + rightX, h);
+        rightGrad.addColorStop(0, '#a89070');
+        rightGrad.addColorStop(1, '#685040');
+        ctx.fillStyle = rightGrad;
+        ctx.fillRect(centerX + 10 + rightX, h * 0.25, centerX - 10, h * 0.75);
+
+        // Sparks
+        if (Math.abs(offset) > 5 && (state.plateAnimating || state.isPushing)) {
+            ctx.fillStyle = `rgba(255,${100 + Math.random() * 155},0,${Math.random()})`;
+            for (let i = 0; i < 10; i++) {
+                const sparkY = h * 0.3 + Math.random() * h * 0.5;
+                ctx.beginPath();
+                ctx.arc(centerX + (Math.random() - 0.5) * 20, sparkY, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Arrows
+        if (state.plateAnimating || state.isPushing) {
+            drawArrow(ctx, centerX - 100, h * 0.8, centerX - 40, h * 0.8, '#00ff88');
+            drawArrow(ctx, centerX + 100, h * 0.8, centerX + 40, h * 0.8, '#00ff88');
+        }
+    }
+
+    function drawConvergent(ctx, w, h, centerX, offset) {
+        const compression = Math.max(0, offset);
+
+        // Left plate
+        const leftWidth = centerX - 10 - compression * 0.3;
+        const leftGrad = ctx.createLinearGradient(0, h * 0.25, 0, h);
+        leftGrad.addColorStop(0, '#9c8565');
+        leftGrad.addColorStop(1, '#5a4a3a');
+        ctx.fillStyle = leftGrad;
+        ctx.fillRect(0, h * 0.25, leftWidth, h * 0.75);
+
+        // Subducting plate
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(centerX + 10, h * 0.25);
+        ctx.lineTo(w, h * 0.25);
+        ctx.lineTo(w, h);
+        const subductDepth = compression * 2;
+        ctx.lineTo(centerX + 10 + compression * 0.5, h);
+        ctx.lineTo(centerX + 10, h * 0.25 + subductDepth);
+        ctx.closePath();
+
+        const rightGrad = ctx.createLinearGradient(centerX, h * 0.25, centerX, h);
+        rightGrad.addColorStop(0, '#2a5298');
+        rightGrad.addColorStop(0.3, '#1e3c72');
+        rightGrad.addColorStop(1, '#0f2847');
+        ctx.fillStyle = rightGrad;
+        ctx.fill();
+        ctx.restore();
+
+        // Mountains
+        if (compression > 20) {
+            const mountainHeight = Math.min((compression - 20) * 2, 80);
+            ctx.fillStyle = '#4a4a4a';
+            ctx.beginPath();
+            ctx.moveTo(leftWidth - 40, h * 0.25);
+            ctx.lineTo(leftWidth - 20, h * 0.25 - mountainHeight);
+            ctx.lineTo(leftWidth, h * 0.25 - mountainHeight * 0.7);
+            ctx.lineTo(leftWidth + 20, h * 0.25);
+            ctx.closePath();
+            ctx.fill();
+
+            if (mountainHeight > 40) {
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.moveTo(leftWidth - 15, h * 0.25 - mountainHeight + 15);
+                ctx.lineTo(leftWidth - 20, h * 0.25 - mountainHeight);
+                ctx.lineTo(leftWidth - 10, h * 0.25 - mountainHeight + 10);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        // Magma
+        if (compression > 30) {
+            ctx.fillStyle = '#FF4500';
+            for (let i = 0; i < 15; i++) {
+                const vx = leftWidth - 30 + Math.random() * 40;
+                const vy = h * 0.25 - Math.random() * (compression - 30);
+                ctx.beginPath();
+                ctx.arc(vx, vy, 3 + Math.random() * 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Arrows
+        if (state.plateAnimating || state.isPushing) {
+            drawArrow(ctx, centerX - 80, h * 0.6, centerX - 20, h * 0.6, '#ffd700');
+            drawArrow(ctx, centerX + 80, h * 0.6, centerX + 20, h * 0.6, '#ffd700');
+        }
+    }
+
+    function drawDivergent(ctx, w, h, centerX, offset) {
+        const gap = Math.max(60, offset);
+
+        // Left plate
+        const leftGrad = ctx.createLinearGradient(0, h * 0.25, 0, h);
+        leftGrad.addColorStop(0, '#8B7355');
+        leftGrad.addColorStop(1, '#654321');
+        ctx.fillStyle = leftGrad;
+        ctx.fillRect(0, h * 0.25, centerX - gap/2, h * 0.75);
+
+        // Right plate
+        const rightGrad = ctx.createLinearGradient(0, h * 0.25, 0, h);
+        rightGrad.addColorStop(0, '#A0826D');
+        rightGrad.addColorStop(1, '#765a48');
+        ctx.fillStyle = rightGrad;
+        ctx.fillRect(centerX + gap/2, h * 0.25, centerX - gap/2, h * 0.75);
+
+        // Magma
+        const magmaGrad = ctx.createLinearGradient(centerX - gap/2, h * 0.25, centerX + gap/2, h * 0.25);
+        magmaGrad.addColorStop(0, '#8B0000');
+        magmaGrad.addColorStop(0.3, '#FF4500');
+        magmaGrad.addColorStop(0.5, '#FFD700');
+        magmaGrad.addColorStop(0.7, '#FF4500');
+        magmaGrad.addColorStop(1, '#8B0000');
+        ctx.fillStyle = magmaGrad;
+        ctx.fillRect(centerX - gap/2, h * 0.25, gap, h * 0.75);
+
+        // Bubbles
+        const time = Date.now() / 200;
+        ctx.fillStyle = '#FFD700';
+        for (let i = 0; i < 20; i++) {
+            const mx = centerX + Math.sin(time + i) * (gap * 0.3);
+            const my = h * 0.3 + (i * h * 0.04) + Math.sin(time * 2 + i) * 10;
+            ctx.beginPath();
+            ctx.arc(mx, my, 4 + Math.sin(time + i * 0.5) * 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Arrows
+        if (state.plateAnimating || state.isPushing) {
+            drawArrow(ctx, centerX - 100, h * 0.6, centerX - gap/2 - 20, h * 0.6, '#00ff88');
+            drawArrow(ctx, centerX + 100, h * 0.6, centerX + gap/2 + 20, h * 0.6, '#00ff88');
+        }
+    }
+
+    function drawArrow(ctx, fromX, fromY, toX, toY, color) {
+        const headlen = 15;
+        const angle = Math.atan2(toY - fromY, toX - fromX);
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(fromX, fromY);
+        ctx.lineTo(toX, toY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(toX, toY);
+        ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI/6), toY - headlen * Math.sin(angle - Math.PI/6));
+        ctx.moveTo(toX, toY);
+        ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI/6), toY - headlen * Math.sin(angle + Math.PI/6));
+        ctx.stroke();
+    }
+
+    function setFault(type, btn) {
+        state.currentFault = type;
+        state.plateOffset = 0;
+        state.stressLevel = 0;
+        state.plateForce = 0;
+
+        document.querySelectorAll('.fault-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        document.getElementById('plateTypeDisplay').textContent = type.toUpperCase();
+        state.frictionCoeff = type === 'transform' ? 0.6 : type === 'convergent' ? 0.8 : 0.4;
+        document.getElementById('frictionDisplay').textContent = state.frictionCoeff.toFixed(1);
+    }
+
+    function startPush() {
+        state.isPushing = true;
+    }
+
+    function endPush() {
+        state.isPushing = false;
+    }
+
+    function startPlateSim() {
+        if (state.plateAnimating) return;
+        state.plateAnimating = true;
+
+        let phase = 0;
+        let pushForce = 0;
+
+        const sim = setInterval(() => {
+            if (phase === 0) {
+                pushForce += 2;
+                state.plateForce = pushForce;
+                const maxFriction = state.frictionCoeff * 50;
+                state.stressLevel = Math.min(100, (pushForce / maxFriction) * 100);
+                state.plateOffset = pushForce * 0.1;
+
+                if (state.stressLevel >= 100) {
+                    phase = 2;
+                    triggerPlateQuake();
+                }
+            } else if (phase === 2) {
+                const slipAmount = pushForce * 2;
+                state.plateOffset += slipAmount * 0.1;
+                state.stressLevel *= 0.7;
+                pushForce *= 0.5;
+
+                if (state.stressLevel < 10) {
+                    phase = 0;
+                    pushForce = 0;
+                    state.plateForce = 0;
+                }
+            }
+
+            updatePlateUI();
+
+            if (!state.plateAnimating) clearInterval(sim);
+        }, 50);
+
+        setTimeout(() => {
+            state.plateAnimating = false;
+            clearInterval(sim);
+        }, 8000);
+    }
+
+    function triggerPlateQuake() {
+        state.quakeCount++;
+        document.getElementById('quakesDisplay').textContent = state.quakeCount;
+        document.getElementById('plateStatus').textContent = 'EARTHQUAKE!';
+        document.getElementById('plateStatus').style.color = '#ef4444';
+
+        const indicator = document.getElementById('plateQuakeIndicator');
+        indicator.classList.add('active');
+        setTimeout(() => indicator.classList.remove('active'), 500);
+
+        if (navigator.vibrate) navigator.vibrate([100, 50, 200, 100, 300]);
+
+        setTimeout(() => {
+            document.getElementById('plateStatus').textContent = 'STABLE';
+            document.getElementById('plateStatus').style.color = '#00ff88';
+        }, 1000);
+    }
+
+    function updatePlateUI() {
+        document.getElementById('forceDisplay').textContent = Math.round(state.plateForce) + ' N';
+        document.getElementById('offsetDisplay').textContent = state.plateOffset.toFixed(1) + ' m';
+        document.getElementById('stressBarDisplay').textContent = Math.round(state.stressLevel) + '%';
+        document.getElementById('energyDisplay').textContent = Math.round(state.plateForce * state.plateOffset) + ' J';
+    }
+
+    function resetPlates() {
+        state.plateAnimating = false;
+        state.plateOffset = 0;
+        state.plateForce = 0;
+        state.stressLevel = 0;
+        state.quakeCount = 0;
+        updatePlateUI();
+        document.getElementById('quakesDisplay').textContent = '0';
+    }
+
+    // ==================== BUILDING SIMULATION ====================
+    function drawBuilding() {
+        if (!ctxs.building) return;
+        const ctx = ctxs.building;
+        const canvas = document.getElementById('buildingCanvas');
+        const w = canvas.width, h = canvas.height;
+        const bld = buildings[state.selectedBuilding];
+
+        // Sky
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.4);
+        skyGrad.addColorStop(0, '#1e3c72');
+        skyGrad.addColorStop(1, '#87CEEB');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h * 0.4);
+
+        // Ground
+        const groundGrad = ctx.createLinearGradient(0, h * 0.65, 0, h);
+        groundGrad.addColorStop(0, '#8B7355');
+        groundGrad.addColorStop(1, '#3d2e1f');
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(0, h * 0.65, w, h * 0.35);
+
+        // Calculate shake
+        let shakeX = 0;
+        let rotation = 0;
+
+        if (state.buildingShake.active) {
+            const shake = state.buildingShake;
+            const time = Date.now() / 1000;
+            const omega = 2 * Math.PI / bld.period;
+            shake.phase += omega * 0.016;
+
+            const quakeOmega = 2 * Math.PI / (0.2 + Math.random() * 0.5);
+            const forcing = Math.sin(time * quakeOmega) * shake.amplitude;
+            const response = Math.sin(shake.phase) * shake.amplitude * (1 - bld.damping);
+
+            shakeX = response + forcing * 0.3;
+            rotation = shakeX * 0.002;
+
+            shake.displacement = Math.abs(shakeX);
+            shake.acceleration = (shake.amplitude / 100) * (state.testMagnitude / 9) * 2;
+
+            const resonance = Math.abs(1 / bld.period - 1 / (0.2 + state.testMagnitude * 0.1)) < 0.3;
+            const damageRate = resonance ? 2 : 0.5;
+            shake.damage += damageRate;
+
+            document.getElementById('accelDisplay').textContent = shake.acceleration.toFixed(2) + 'g';
+            document.getElementById('dispDisplay').textContent = Math.abs(shakeX).toFixed(1) + ' mm';
+
+            if (shake.damage > 100 || shake.acceleration > bld.strength) {
+                drawCollapsed(ctx, w, h, bld, shakeX);
+                document.getElementById('buildingStatus').textContent = 'COLLAPSED!';
+                document.getElementById('buildingStatus').style.color = '#ef4444';
+                state.buildingShake.active = false;
+                return;
+            }
+        }
+
+        // Draw building
+        const bldW = 80;
+        const bldH = bld.height;
+        const baseX = w/2 + shakeX;
+        const baseY = h * 0.65;
+
+        ctx.save();
+        ctx.translate(baseX, baseY);
+        ctx.rotate(rotation);
+        ctx.translate(0, -bldH);
+
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath();
+        ctx.ellipse(10, bldH + 5, bldW/2, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Structure
+        switch(state.selectedBuilding) {
+            case 'wood': drawWood(ctx, bldW, bldH); break;
+            case 'steel': drawSteel(ctx, bldW, bldH); break;
+            case 'concrete': drawConcrete(ctx, bldW, bldH); break;
+            case 'masonry': drawMasonry(ctx, bldW, bldH); break;
+        }
+
+        ctx.restore();
+
+        // Seismograph
+        ctx.fillStyle = '#333';
+        ctx.fillRect(w - 80, h - 30, 60, 25);
+        ctx.fillStyle = '#00ff88';
+        ctx.font = '10px monospace';
+        ctx.fillText('SEISMO', w - 75, h - 18);
+
+        if (state.buildingShake.active) {
+            ctx.strokeStyle = '#00ff88';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            const traceY = h - 20;
+            ctx.moveTo(w - 70, traceY);
+            for (let i = 0; i < 50; i++) {
+                const x = w - 70 + i;
+                const y = traceY + Math.sin((Date.now() / 50) + i * 0.5) * 8 * (state.buildingShake.amplitude / 50);
+                ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+    }
+
+    function drawWood(ctx, w, h) {
+        ctx.fillStyle = '#D2691E';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = '#8B4513';
+        for (let i = 10; i < w; i += 20) {
+            ctx.fillRect(i, 0, 4, h);
+        }
+
+        ctx.strokeStyle = '#A0522D';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(5, h - 10);
+        ctx.lineTo(w/2, 20);
+        ctx.lineTo(w - 5, h - 10);
+        ctx.stroke();
+
+        ctx.fillStyle = '#87CEEB';
+        ctx.fillRect(10, 20, 20, 25);
+        ctx.fillRect(w - 30, 20, 20, 25);
+
+        ctx.fillStyle = '#8B0000';
+        ctx.beginPath();
+        ctx.moveTo(-10, 0);
+        ctx.lineTo(w/2, -30);
+        ctx.lineTo(w + 10, 0);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    function drawSteel(ctx, w, h) {
+        ctx.fillStyle = '#B0C4DE';
+        ctx.fillRect(5, 5, w - 10, h - 10);
+
+        ctx.strokeStyle = '#2F4F4F';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(5, 5, w - 10, h - 10);
+
+        ctx.beginPath();
+        ctx.moveTo(15, 5);
+        ctx.lineTo(15, h - 5);
+        ctx.moveTo(w - 15, 5);
+        ctx.lineTo(w - 15, h - 5);
+        ctx.stroke();
+
+        const floors = 5;
+        for (let i = 1; i < floors; i++) {
+            const y = 5 + (h - 10) * i / floors;
+            ctx.beginPath();
+            ctx.moveTo(5, y);
+            ctx.lineTo(w - 5, y);
+            ctx.stroke();
+        }
+    }
+
+    function drawConcrete(ctx, w, h) {
+        ctx.fillStyle = '#909090';
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < 50; i++) {
+            ctx.fillStyle = Math.random() > 0.5 ? '#707070' : '#A0A0A0';
+            ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+        }
+
+        ctx.fillStyle = '#606060';
+        ctx.fillRect(0, 0, 10, h);
+        ctx.fillRect(w - 10, 0, 10, h);
+
+        ctx.fillStyle = '#B0E0E6';
+        ctx.fillRect(20, 20, w - 40, 30);
+        ctx.fillRect(20, 70, w - 40, 30);
+    }
+
+    function drawMasonry(ctx, w, h) {
+        ctx.fillStyle = '#CD5C5C';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = '#8B0000';
+        ctx.lineWidth = 1;
+        const brickH = 8;
+        const brickW = 16;
+        for (let row = 0; row < h; row += brickH) {
+            const offset = (row / brickH) % 2 === 0 ? 0 : brickW / 2;
+            for (let col = -offset; col < w; col += brickW) {
+                ctx.strokeRect(col, row, brickW, brickH);
+            }
+        }
+
+        ctx.fillStyle = '#87CEEB';
+        ctx.fillRect(10, 15, 12, 18);
+        ctx.fillRect(w - 22, 15, 12, 18);
+
+        ctx.fillStyle = '#4a3728';
+        ctx.beginPath();
+        ctx.moveTo(-5, 0);
+        ctx.lineTo(w/2, -15);
+        ctx.lineTo(w + 5, 0);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    function drawCollapsed(ctx, w, h, bld, finalShake) {
+        const baseX = w/2;
+        const baseY = h * 0.65;
+
+        // Rubble
+        ctx.fillStyle = '#555';
+        for (let i = 0; i < 30; i++) {
+            const rx = baseX + (Math.random() - 0.5) * 120;
+            const ry = baseY - Math.random() * 40;
+            const size = 5 + Math.random() * 15;
+            ctx.fillRect(rx, ry - size, size, size);
+        }
+
+        // Leaning structure
+        ctx.save();
+        ctx.translate(baseX + finalShake, baseY);
+        ctx.rotate(0.4);
+
+        ctx.fillStyle = bld.color;
+        ctx.fillRect(-20, -60, 40, 60);
+
+        ctx.strokeStyle = '#8B0000';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-15, -50);
+        ctx.lineTo(0, -30);
+        ctx.lineTo(10, -45);
+        ctx.stroke();
+
+        ctx.restore();
+
+        // Dust
+        ctx.fillStyle = 'rgba(139,125,107,0.6)';
+        for (let i = 0; i < 20; i++) {
+            ctx.beginPath();
+            ctx.arc(baseX + (Math.random() - 0.5) * 100, baseY - 50 - Math.random() * 50, 10 + Math.random() * 20, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function selectBuilding(type, element) {
+        state.selectedBuilding = type;
+        document.querySelectorAll('.building-card').forEach(c => c.classList.remove('selected'));
+        element.classList.add('selected');
+
+        const bld = buildings[type];
+        document.getElementById('materialDisplay').textContent = bld.name;
+        resetBuilding();
+    }
+
+    function shakeBuilding() {
+        const bld = buildings[state.selectedBuilding];
+        const mag = state.testMagnitude;
+
+        const baseAmp = (mag - 3) * 15;
+        state.buildingShake.amplitude = baseAmp * (1 - bld.damping * 0.5);
+        state.buildingShake.active = true;
+        state.buildingShake.damage = 0;
+        state.buildingShake.phase = 0;
+
+        document.getElementById('buildingStatus').textContent = 'SHAKING!';
+        document.getElementById('buildingStatus').style.color = '#ffd700';
+
+        setTimeout(() => {
+            if (state.buildingShake.damage < 100) {
+                state.buildingShake.active = false;
+                document.getElementById('buildingStatus').textContent = 'SURVIVED';
+                document.getElementById('buildingStatus').style.color = '#00ff88';
+            }
+        }, 5000);
+    }
+
+    function resetBuilding() {
+        state.buildingShake.active = false;
+        state.buildingShake.amplitude = 0;
+        state.buildingShake.damage = 0;
+        document.getElementById('buildingStatus').textContent = 'STABLE';
+        document.getElementById('buildingStatus').style.color = '#00ff88';
+        document.getElementById('accelDisplay').textContent = '0.00g';
+        document.getElementById('dispDisplay').textContent = '0 mm';
+    }
+
+    // Safety
+    function checkSafety(element, isCorrect) {
+        document.querySelectorAll('.safety-option').forEach(o => o.style.pointerEvents = 'none');
+
+        const result = document.getElementById('safetyResult');
+        result.style.display = 'block';
+
+        if (isCorrect) {
+            element.classList.add('correct');
+            result.innerHTML = '<div style="background: rgba(74,222,128,0.2); padding: 1rem; border-radius: 8px; border-left: 4px solid #4ade80;"><strong style="color: #4ade80;">✅ CORRECT!</strong><br>Drop, Cover, and Hold On protects you from falling debris!</div>';
+        } else {
+            element.classList.add('wrong');
+            result.innerHTML = '<div style="background: rgba(239,68,68,0.2); padding: 1rem; border-radius: 8px; border-left: 4px solid #ef4444;"><strong style="color: #ef4444;">❌ DANGEROUS!</strong><br>Running exposes you to falling objects!</div>';
+            setTimeout(() => document.querySelectorAll('.safety-option')[1].classList.add('correct'), 500);
+        }
+    }
+</script>
+</body>
+</html>
